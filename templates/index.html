@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Daily News Summary</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="header-inner">
+        <h1>Daily News Summary</h1>
+        <p class="subtitle">
+          Headlines from the BBC, Financial Times and The Times.
+          Last fetched {{ fetched_at }}{% if cached %} (cached){% endif %}.
+        </p>
+        <form method="post" action="/api/refresh" onsubmit="refreshPage(event)">
+          <button type="submit" class="refresh-btn">Refresh feeds</button>
+        </form>
+      </div>
+    </header>
+
+    <main>
+      {% for source in sources %}
+        <section class="source" id="source-{{ source.slug }}">
+          <header class="source-header">
+            <h2><a href="{{ source.site }}" target="_blank" rel="noopener">{{ source.name }}</a></h2>
+            <span class="article-count">
+              {% if source.error %}unavailable{% else %}{{ source.articles|length }} stories{% endif %}
+            </span>
+          </header>
+
+          {% if source.error %}
+            <p class="error">{{ source.error }}</p>
+          {% else %}
+            <ul class="article-list">
+              {% for article in source.articles %}
+                <li class="article">
+                  <a href="{{ article.link }}" target="_blank" rel="noopener" class="article-title">
+                    {{ article.title }}
+                  </a>
+                  {% if article.published %}
+                    <time class="article-date" datetime="{{ article.published_iso or '' }}">
+                      {{ article.published }}
+                    </time>
+                  {% endif %}
+                  {% if article.summary %}
+                    <p class="article-summary">{{ article.summary }}</p>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </main>
+
+    <footer>
+      <p>
+        Feeds sourced directly from each publisher's public RSS.
+        Override feed URLs with <code>BBC_FEED</code>, <code>FT_FEED</code> and
+        <code>TIMES_FEED</code> environment variables.
+      </p>
+    </footer>
+
+    <script>
+      function refreshPage(event) {
+        event.preventDefault();
+        const btn = event.target.querySelector("button");
+        btn.disabled = true;
+        btn.textContent = "Refreshing…";
+        fetch("/api/refresh", { method: "POST" })
+          .then(() => window.location.reload())
+          .catch(() => {
+            btn.disabled = false;
+            btn.textContent = "Refresh feeds";
+          });
+      }
+    </script>
+  </body>
+</html>
