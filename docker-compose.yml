@@ -1,0 +1,15 @@
+services:
+  news:
+    build: .
+    image: news-summary:latest
+    container_name: news-summary
+    ports:
+      - "8000:8000"
+    environment:
+      CACHE_TTL_SECONDS: "300"
+      MAX_ITEMS_PER_SOURCE: "10"
+      # Override feed URLs here if your region/subscription requires different ones:
+      # BBC_FEED: https://feeds.bbci.co.uk/news/rss.xml
+      # FT_FEED: https://www.ft.com/rss/home
+      # TIMES_FEED: https://www.thetimes.com/au/rss
+    restart: unless-stopped
